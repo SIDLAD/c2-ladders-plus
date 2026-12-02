@@ -1,251 +1,276 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>C2 Ladders+</title>
-<style>
-  :root {
-    --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #6b7280; --line: #e5e7eb;
-    --accent: #2563eb; --ac: #d9f5dd; --wa: #fde2e1; --ac-text: #146c2e; --wa-text: #a11d1d;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #12151b; --card: #1b1f27; --text: #e6e8ec; --muted: #9aa1ad; --line: #2a303b;
-      --accent: #6ea0ff; --ac: #183a23; --wa: #3e1d1d; --ac-text: #8be0a2; --wa-text: #ff9a9a;
-    }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
-  header { padding: 20px 16px 8px; text-align: center; }
-  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: .5px; }
-  .sub { color: var(--muted); font-size: 13px; }
-  main { max-width: 900px; margin: 0 auto; padding: 8px 16px 40px; }
-  .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0; }
-  input, button, select { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
-  button { cursor: pointer; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button:disabled { opacity: .4; cursor: default; }
-  .ratings { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0 16px; }
-  .ratings button { padding: 5px 10px; font-size: 13px; }
-  .ratings button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-  .user { padding: 14px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
-  .user .name { font-weight: 600; font-size: 17px; }
-  .stats { display: flex; gap: 16px; flex-wrap: wrap; }
-  .stats b { font-variant-numeric: tabular-nums; }
-  .setnav { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 10px; border-top: 1px solid var(--line); flex-wrap: wrap; }
-  .setnav .label { min-width: 170px; text-align: center; font-weight: 600; }
-  .bar { height: 6px; background: var(--line); }
-  .bar > div { height: 100%; background: var(--ac-text); width: 0; transition: width .3s; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 8px 10px; text-align: center; border-top: 1px solid var(--line); }
-  th { font-size: 13px; color: var(--muted); font-weight: 600; }
-  td.name { text-align: left; }
-  td.name a { color: inherit; text-decoration: none; }
-  td.name a:hover { text-decoration: underline; }
-  td.name .tags { display: block; font-size: 11.5px; color: var(--muted); }
-  tr.AC { background: var(--ac); } tr.AC td.st { color: var(--ac-text); font-weight: 600; }
-  tr.WA { background: var(--wa); } tr.WA td.st { color: var(--wa-text); font-weight: 600; }
-  .msg { text-align: center; padding: 28px; color: var(--muted); }
-  .msg.err { color: var(--wa-text); }
-  label.chk { font-size: 13px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
-  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 18px; }
-</style>
+	<meta charset="utf-8" />
+	<link rel="icon" href="c2logo.png" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="theme-color" content="#000000" />
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.1/css/all.min.css" rel="stylesheet" />
+	<link href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" rel="stylesheet" />
+	<link href="https://cdnjs.cloudflare.com/ajax/libs/mdb-ui-kit/3.10.2/mdb.min.css" rel="stylesheet" />
+	<title>C2Ladder</title>
 </head>
 <body>
-<header>
-  <h1>C2 LADDERS+</h1>
-  <div class="sub">Live Codeforces ladders, 100 at a time. Finish a set and the next 100 open up.</div>
-</header>
-<main>
-  <form class="controls" id="form">
-    <input id="handle" placeholder="Codeforces handle" autocomplete="off" spellcheck="false">
-    <button class="primary" type="submit">Load</button>
-    <label class="chk"><input type="checkbox" id="showTags"> Show tags</label>
-  </form>
-  <div class="ratings" id="ratings"></div>
-  <div class="card">
-    <div class="user" id="user"><span class="msg" style="padding:0">Enter your handle to start.</span></div>
-    <div class="bar"><div id="bar"></div></div>
-    <div class="setnav">
-      <button id="prev" type="button">&larr; Prev set</button>
-      <span class="label" id="setLabel">&nbsp;</span>
-      <button id="next" type="button">Next set &rarr;</button>
-      <button id="current" type="button">Jump to current</button>
-    </div>
-    <div id="table"></div>
-  </div>
-  <footer>Problems are pulled live from the Codeforces API and ranked by how many people solved them.
-    Based on <a href="https://github.com/prince776/c2ladders">C2 Ladders</a>.</footer>
-</main>
+	<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/mdb-ui-kit/3.10.2/mdb.min.js"></script>
+	<noscript>You need to enable JavaScript to run this app.</noscript>
+
+	<div class="container-fluid">
+		<!-- Header -->
+		<div>
+			<br />
+			<div class="row pt">
+				<div class="col-12 text-center">
+					<div class="display-4 font-weight-bold"><img src="c2logo.png" width="100" alt="logo" />C2 LADDERS</div>
+				</div>
+			</div>
+			<hr />
+		</div>
+
+		<!-- Search -->
+		<div class="mb-3 row text-center justify-content-center">
+			<div class="col-auto">
+				<input type="text" placeholder="Search CF Handle" class="form-control" id="handle" />
+			</div>
+			<div class="col-auto">
+				<button class="btn btn-primary" id="search"><i class="bi bi-search"></i> Search</button>
+			</div>
+		</div>
+		<div class="row justify-content-center m-1 text-danger" id="userErr" style="display:none"></div>
+
+		<!-- User card -->
+		<div id="userCard"></div>
+
+		<!-- Ladder selector -->
+		<div>
+			<div class="row flex-row flex-nowrap mb-2 justify-content-center">
+				<div class="col-12 col-md-10 col-lg-9 col-xl-8 text-center" id="ladderSelector"></div>
+			</div>
+		</div>
+
+		<!-- Set navigation (new: sets of 100) -->
+		<div class="row mb-2 justify-content-center" id="setNav" style="display:none">
+			<div class="col-12 col-md-10 col-lg-9 col-xl-8 text-center">
+				<button class="btn btn-sm btn-light" id="prevSet"><i class="bi bi-chevron-left"></i> Prev 100</button>
+				<span class="mx-3 h6 align-middle" id="setLabel"></span>
+				<button class="btn btn-sm btn-light" id="nextSet">Next 100 <i class="bi bi-chevron-right"></i></button>
+			</div>
+		</div>
+
+		<!-- Ladder -->
+		<div class="row justify-content-center">
+			<div class="col-12 col-md-10 col-lg-9 col-xl-8 border border-2 shadow p-0">
+				<table class="table table-hover table-borderless">
+					<thead class="border-bottom">
+						<tr>
+							<th class="h5 text-center">Index</th>
+							<th class="h5 text-center">Problem</th>
+							<th class="h5 text-center">Frequency</th>
+							<th class="h5 text-center">Rating</th>
+							<th class="h5 text-center">Status</th>
+						</tr>
+					</thead>
+					<tbody id="ladder"></tbody>
+				</table>
+			</div>
+		</div>
+		<br />
+	</div>
+
 <script>
+/*
+ * Based on C2 Ladders by Prince Gupta (MIT License): https://github.com/prince776/c2ladders
+ * Changes: problems are pulled live from the Codeforces API (ranked by solve count),
+ * and ladders come in sets of 100 — finish one set and the next 100 open up.
+ */
 (() => {
-  const SET_SIZE = 100;
-  const RATINGS = []; for (let r = 800; r <= 3500; r += 100) RATINGS.push(r);
-  const $ = id => document.getElementById(id);
-  const store = {
-    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
-  };
+	const SET_SIZE = 100;
+	const CF_API = 'https://codeforces.com/api';
+	const SUBMISSION_FETCH_INTERVAL = 30 * 1000;
 
-  const state = {
-    handle: store.get('handle', 'sidlad'),
-    rating: store.get('rating', 2400),
-    showTags: store.get('showTags', false),
-    allProblems: null,   // [{contestId,index,name,rating,tags,solvedCount}]
-    status: {},          // key -> 'AC' | 'WA'
-    userInfo: null,
-    ladder: [],          // problems for the chosen rating, ranked
-    viewSet: null,       // set index being displayed
-  };
+	const S = { AC: 'AC', NOTAC: 'NOTAC', WA: 'WA', CE: 'CE', RE: 'RE', MLE: 'MLE', TLE: 'TLE', NONE: '-' };
+	const verdictToStatus = { OK: S.AC, WRONG_ANSWER: S.WA, COMPILATION_ERROR: S.CE, RUNTIME_ERROR: S.RE,
+		MEMORY_LIMIT_EXCEEDED: S.MLE, TIME_LIMIT_EXCEEDED: S.TLE };
+	const statusPriority = { AC: 3, WA: 2, CE: 2, RE: 2, MLE: 2, TLE: 2, NOTAC: 1, '-': 0 };
+	const statusColor = { AC: 'rgba(0, 255, 0, 0.5)', WA: 'rgba(255, 0, 0, 0.3)', CE: 'rgba(227, 214, 36, 0.3)',
+		RE: 'rgba(227, 214, 36, 0.3)', MLE: 'rgba(227, 214, 36, 0.3)', TLE: 'rgba(227, 214, 36, 0.3)',
+		NOTAC: 'rgba(252, 119, 3, 0.3)', '-': '#ffffff' };
+	const rankColor = { newbie: '#CCCCCC', pupil: '#77FF78', specialist: '#77DDBB', expert: '#ABAAFF',
+		'candidate master': '#FF88FF', master: '#FFCC88', 'international master': '#FFBB55',
+		grandmaster: '#FF7777', 'international grandmaster': '#FF3333', 'legendary grandmaster': '#AA0001' };
 
-  const key = p => `${p.contestId}${p.index}`;
-  const nameKey = (cid, name) => `${cid}:${name}`;
+	const $ = id => document.getElementById(id);
+	const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+	const store = {
+		get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+		set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+	};
 
-  async function cf(method, params = {}) {
-    const qs = new URLSearchParams(params).toString();
-    const res = await fetch(`https://codeforces.com/api/${method}${qs ? '?' + qs : ''}`);
-    const j = await res.json();
-    if (j.status !== 'OK') throw new Error(j.comment || 'Codeforces API error');
-    return j.result;
-  }
+	const state = {
+		rating: store.get('c2plus.rating', 1200),
+		allProblems: null,
+		ladder: [],
+		statusMap: {},       // "contestId-index" -> status
+		acByName: new Set(), // "contestId:name" for AC, so Div1/Div2 copies count too
+		user: null,
+		viewSet: null,
+		timer: null,
+	};
 
-  async function loadProblems() {
-    if (state.allProblems) return;
-    const r = await cf('problemset.problems');
-    const solved = new Map(r.problemStatistics.map(s => [key(s), s.solvedCount]));
-    state.allProblems = r.problems
-      .filter(p => p.rating && p.contestId)
-      .map(p => ({ contestId: p.contestId, index: p.index, name: p.name, rating: p.rating,
-                   tags: p.tags || [], solvedCount: solved.get(key(p)) || 0 }));
-  }
+	async function cf(method, params = {}) {
+		const qs = new URLSearchParams({ ...params, lang: 'en' }).toString();
+		const res = await fetch(`${CF_API}/${method}?${qs}`);
+		const j = await res.json();
+		if (j.status !== 'OK') throw new Error(j.comment || 'Codeforces API error');
+		return j.result;
+	}
 
-  async function loadUser() {
-    const [info, subs] = await Promise.all([
-      cf('user.info', { handles: state.handle }),
-      cf('user.status', { handle: state.handle }),
-    ]);
-    state.userInfo = info[0];
-    // Status by exact problem id, and by (contest, name) so Div1/Div2 copies of
-    // the same problem count as solved too.
-    const status = {};
-    const mark = (k, v) => { if (status[k] !== 'AC') status[k] = v; };
-    for (const s of subs) {
-      if (!s.problem || !s.problem.contestId) continue;
-      const v = s.verdict === 'OK' ? 'AC' : 'WA';
-      mark(key(s.problem), v);
-      mark(nameKey(s.problem.contestId, s.problem.name), v);
-    }
-    state.status = status;
-  }
+	const pid = p => `${p.contestId}-${p.index}`;
+	const nameKey = (cid, name) => `${cid}:${name}`;
 
-  function statusOf(p) {
-    const direct = state.status[key(p)];
-    if (direct === 'AC') return 'AC';
-    for (const d of [-1, 1]) if (state.status[nameKey(p.contestId + d, p.name)] === 'AC') return 'AC';
-    if (state.status[nameKey(p.contestId, p.name)] === 'AC') return 'AC';
-    return direct || '';
-  }
+	async function loadProblems() {
+		if (state.allProblems) return;
+		const r = await cf('problemset.problems');
+		const solved = new Map(r.problemStatistics.map(s => [pid(s), s.solvedCount]));
+		state.allProblems = r.problems.filter(p => p.rating && p.contestId)
+			.map(p => ({ contestId: p.contestId, index: p.index, name: p.name, rating: p.rating,
+				tags: p.tags || [], frequency: solved.get(pid(p)) || 0 }));
+	}
 
-  function buildLadder() {
-    const list = state.allProblems.filter(p => p.rating === state.rating)
-      .sort((a, b) => b.solvedCount - a.solvedCount || b.contestId - a.contestId);
-    // Drop Div1/Div2 duplicates (same name, adjacent contest ids), as C2 does.
-    const seen = new Set(), out = [];
-    for (const p of list) {
-      if ([-1, 0, 1].some(d => seen.has(nameKey(p.contestId + d, p.name)))) continue;
-      seen.add(nameKey(p.contestId, p.name));
-      out.push(p);
-    }
-    state.ladder = out;
-  }
+	function buildLadder() {
+		const list = state.allProblems.filter(p => p.rating === state.rating)
+			.sort((a, b) => b.frequency - a.frequency || b.contestId - a.contestId);
+		const seen = new Set(), out = [];
+		for (const p of list) {
+			if ([-1, 0, 1].some(d => seen.has(nameKey(p.contestId + d, p.name)))) continue;
+			seen.add(nameKey(p.contestId, p.name));
+			out.push(p);
+		}
+		state.ladder = out;
+	}
 
-  const numSets = () => Math.max(1, Math.ceil(state.ladder.length / SET_SIZE));
-  const setSlice = i => state.ladder.slice(i * SET_SIZE, (i + 1) * SET_SIZE);
-  const setDone = i => setSlice(i).every(p => statusOf(p) === 'AC');
-  function currentSet() {
-    for (let i = 0; i < numSets(); i++) if (!setDone(i)) return i;
-    return numSets() - 1;
-  }
+	async function updateStatus() {
+		if (!state.user) return;
+		let subs;
+		for (let tries = 0; tries < 4; tries++) {
+			try { subs = await cf('user.status', { handle: state.user.handle }); break; }
+			catch (e) { if (tries === 3) return; }
+		}
+		const map = {}, acNames = new Set();
+		for (const s of subs) {
+			if (!s.problem || !s.problem.contestId) continue;
+			const id = pid(s.problem);
+			const st = !s.verdict ? S.NONE : (verdictToStatus[s.verdict] || S.NOTAC);
+			if (!map[id] || statusPriority[st] > statusPriority[map[id]]) map[id] = st;
+			if (st === S.AC) acNames.add(nameKey(s.problem.contestId, s.problem.name));
+		}
+		state.statusMap = map;
+		state.acByName = acNames;
+		render();
+	}
 
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+	function statusOf(p) {
+		if ([-1, 0, 1].some(d => state.acByName.has(nameKey(p.contestId + d, p.name)))) return S.AC;
+		return state.statusMap[pid(p)] || S.NONE;
+	}
 
-  function render() {
-    $('ratings').innerHTML = RATINGS.map(r =>
-      `<button type="button" data-r="${r}" class="${r === state.rating ? 'active' : ''}">${r}</button>`).join('');
+	const numSets = () => Math.max(1, Math.ceil(state.ladder.length / SET_SIZE));
+	const setSlice = i => state.ladder.slice(i * SET_SIZE, (i + 1) * SET_SIZE);
+	const setDone = i => setSlice(i).length > 0 && setSlice(i).every(p => statusOf(p) === S.AC);
+	function currentSet() {
+		for (let i = 0; i < numSets(); i++) if (!setDone(i)) return i;
+		return numSets() - 1;
+	}
 
-    if (!state.userInfo || !state.allProblems) return;
-    const u = state.userInfo;
-    const cur = currentSet();
-    if (state.viewSet === null || state.viewSet >= numSets()) state.viewSet = cur;
-    const vs = state.viewSet;
-    const probs = setSlice(vs);
+	async function loadUser() {
+		const handle = $('handle').value.trim();
+		if (!handle) return;
+		try {
+			const info = (await cf('user.info', { handles: handle }))[0];
+			state.user = { handle: info.handle, image: info.avatar, rating: info.rating, maxRating: info.maxRating, rank: info.rank };
+			$('userErr').style.display = 'none';
+		} catch (e) {
+			$('userErr').textContent = `Codeforces error: "${e.message}"`;
+			$('userErr').style.display = '';
+			return;
+		}
+		state.statusMap = {}; state.acByName = new Set(); state.viewSet = null;
+		if (state.timer) clearInterval(state.timer);
+		await updateStatus();
+		state.timer = setInterval(updateStatus, SUBMISSION_FETCH_INTERVAL);
+	}
 
-    // Solved = everything solved in this ladder up to and including the set on screen.
-    // Unsolved = what is left in the set on screen.
-    let solvedUpTo = 0;
-    for (let i = 0; i <= vs; i++) solvedUpTo += setSlice(i).filter(p => statusOf(p) === 'AC').length;
-    const solvedHere = probs.filter(p => statusOf(p) === 'AC').length;
-    const unsolvedHere = probs.length - solvedHere;
+	function renderSelector() {
+		let html = '';
+		for (let r = 800; r <= 3500; r += 100) {
+			html += `<button class="col-auto p-2" data-r="${r}" style="background-color:${r === state.rating ? 'rgba(52, 98, 235, 0.6)' : 'white'}"> ${r}</button>`;
+		}
+		$('ladderSelector').innerHTML = html;
+	}
 
-    $('user').innerHTML = `
-      <div><div class="name">${esc(u.handle)} ${u.rank ? `<span class="sub">(${esc(u.rank)})</span>` : ''}</div>
-      <div class="sub">Rating: ${u.rating ?? '–'} (Max: ${u.maxRating ?? '–'})</div></div>
-      <div class="stats"><span>Solved: <b>${solvedUpTo}</b></span><span>Unsolved: <b>${unsolvedHere}</b></span></div>`;
-    $('bar').style.width = probs.length ? `${(solvedHere / probs.length) * 100}%` : '0';
-    $('setLabel').textContent = `Set ${vs + 1} of ${numSets()} · ${state.rating}` + (vs === cur ? ' (current)' : vs < cur ? ' ✓' : ' (locked)');
-    $('prev').disabled = vs === 0;
-    $('next').disabled = vs >= cur;   // later sets open once this one is done
-    $('current').disabled = vs === cur;
+	function render() {
+		renderSelector();
+		const cur = currentSet();
+		if (state.viewSet === null || state.viewSet >= numSets()) state.viewSet = cur;
+		const vs = state.viewSet;
+		const probs = setSlice(vs);
 
-    if (!probs.length) { $('table').innerHTML = `<div class="msg">No rated problems at ${state.rating}.</div>`; return; }
-    const offset = vs * SET_SIZE;
-    $('table').innerHTML = `<table><thead><tr><th>#</th><th style="text-align:left">Problem</th><th>Solved by</th><th>Rating</th><th>Status</th></tr></thead><tbody>` +
-      probs.map((p, i) => {
-        const st = statusOf(p);
-        return `<tr class="${st}"><td>${offset + i + 1}</td>
-          <td class="name"><a href="https://codeforces.com/problemset/problem/${p.contestId}/${encodeURIComponent(p.index)}" target="_blank" rel="noopener">${esc(p.name)}</a>
-          ${state.showTags && p.tags.length ? `<span class="tags">${esc(p.tags.join(', '))}</span>` : ''}</td>
-          <td>${p.solvedCount}</td><td>${p.rating}</td><td class="st">${st || '-'}</td></tr>`;
-      }).join('') + `</tbody></table>`;
-  }
+		// Solved: everything solved in this ladder up to and including the set on screen.
+		// Unsolved: what's left in the set on screen.
+		let solved = 0;
+		for (let i = 0; i <= vs; i++) solved += setSlice(i).filter(p => statusOf(p) === S.AC).length;
+		const unsolved = probs.filter(p => statusOf(p) !== S.AC).length;
 
-  function showMsg(text, err) {
-    $('table').innerHTML = `<div class="msg ${err ? 'err' : ''}">${esc(text)}</div>`;
-  }
+		const u = state.user;
+		$('userCard').innerHTML = !u ? '' : `
+		<div class="row mb-3 justify-content-center">
+			<div class="col-auto">
+				<div class="row justify-content-center border border-dark rounded shadow p-2 bg-white">
+					<div class="col-auto my-auto"><img class="img-fluid" src="${esc(u.image)}" alt="${esc(u.handle)}" /></div>
+					<div class="col-auto my-auto">
+						<h5 style="color:${rankColor[u.rank] || 'inherit'}">${esc(u.handle)} (${esc(u.rank || 'unrated')})</h5>
+						<h6>Rating: ${u.rating ?? '-'} (Max: ${u.maxRating ?? '-'})</h6>
+						${state.ladder.length ? `<h6>Solved: ${solved} Unsolved: ${unsolved}</h6>` : ''}
+					</div>
+				</div>
+			</div>
+		</div>`;
 
-  async function load() {
-    state.handle = $('handle').value.trim();
-    if (!state.handle) return;
-    store.set('handle', state.handle);
-    showMsg('Loading from Codeforces…');
-    try {
-      await Promise.all([loadProblems(), loadUser()]);
-      buildLadder();
-      state.viewSet = null;
-      render();
-    } catch (e) {
-      showMsg(`Couldn't load: ${e.message}. Check the handle, or try again in a moment (Codeforces may be rate-limiting).`, true);
-    }
-  }
+		$('setNav').style.display = state.ladder.length > SET_SIZE ? '' : 'none';
+		$('setLabel').textContent = `Problems ${vs * SET_SIZE + 1}–${vs * SET_SIZE + probs.length} of ${state.ladder.length}`;
+		$('prevSet').disabled = vs === 0;
+		$('nextSet').disabled = vs >= cur;   // the next 100 open once this set is fully solved
 
-  $('handle').value = state.handle;
-  $('showTags').checked = state.showTags;
-  $('form').addEventListener('submit', e => { e.preventDefault(); load(); });
-  $('showTags').addEventListener('change', e => { state.showTags = e.target.checked; store.set('showTags', state.showTags); render(); });
-  $('ratings').addEventListener('click', e => {
-    const r = +e.target.dataset.r; if (!r) return;
-    state.rating = r; store.set('rating', r);
-    if (state.allProblems) { buildLadder(); state.viewSet = null; }
-    render();
-  });
-  $('prev').addEventListener('click', () => { state.viewSet--; render(); });
-  $('next').addEventListener('click', () => { state.viewSet++; render(); });
-  $('current').addEventListener('click', () => { state.viewSet = null; render(); });
+		const offset = vs * SET_SIZE;
+		$('ladder').innerHTML = probs.map((p, i) => {
+			const st = statusOf(p);
+			return `<tr style="background-color:${statusColor[st]}" role="button" data-c="${p.contestId}" data-i="${esc(p.index)}">
+				<td class="text-center">${offset + i + 1}</td>
+				<td class="text-center">${esc(p.name)}</td>
+				<td class="text-center">${p.frequency}</td>
+				<td class="text-center">${p.rating}</td>
+				<td class="text-center">${st}</td>
+			</tr>`;
+		}).join('');
+	}
 
-  render();
-  if (state.handle) load();
+	$('search').addEventListener('click', loadUser);
+	$('handle').addEventListener('keydown', e => { if (e.key === 'Enter') loadUser(); });
+	$('ladderSelector').addEventListener('click', e => {
+		const r = +e.target.dataset.r; if (!r) return;
+		state.rating = r; store.set('c2plus.rating', r);
+		buildLadder(); state.viewSet = null; render();
+	});
+	$('prevSet').addEventListener('click', () => { state.viewSet--; render(); });
+	$('nextSet').addEventListener('click', () => { state.viewSet++; render(); });
+	$('ladder').addEventListener('click', e => {
+		const tr = e.target.closest('tr'); if (!tr) return;
+		window.open(`https://codeforces.com/problemset/problem/${tr.dataset.c}/${tr.dataset.i}`);
+	});
+
+	renderSelector();
+	loadProblems().then(() => { buildLadder(); render(); })
+		.catch(e => { $('userErr').textContent = `Couldn't load problems from Codeforces: ${e.message}`; $('userErr').style.display = ''; });
 })();
 </script>
 </body>

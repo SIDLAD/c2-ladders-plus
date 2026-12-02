@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C2 Ladders+</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2563eb; --ac: #d9f5dd; --wa: #fde2e1; --ac-text: #146c2e; --wa-text: #a11d1d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --card: #1b1f27; --text: #e6e8ec; --muted: #9aa1ad; --line: #2a303b;
+      --accent: #6ea0ff; --ac: #183a23; --wa: #3e1d1d; --ac-text: #8be0a2; --wa-text: #ff9a9a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 20px 16px 8px; text-align: center; }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: .5px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  main { max-width: 900px; margin: 0 auto; padding: 8px 16px 40px; }
+  .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0; }
+  input, button, select { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .4; cursor: default; }
+  .ratings { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0 16px; }
+  .ratings button { padding: 5px 10px; font-size: 13px; }
+  .ratings button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .user { padding: 14px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+  .user .name { font-weight: 600; font-size: 17px; }
+  .stats { display: flex; gap: 16px; flex-wrap: wrap; }
+  .stats b { font-variant-numeric: tabular-nums; }
+  .setnav { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 10px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .setnav .label { min-width: 170px; text-align: center; font-weight: 600; }
+  .bar { height: 6px; background: var(--line); }
+  .bar > div { height: 100%; background: var(--ac-text); width: 0; transition: width .3s; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px 10px; text-align: center; border-top: 1px solid var(--line); }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; }
+  td.name { text-align: left; }
+  td.name a { color: inherit; text-decoration: none; }
+  td.name a:hover { text-decoration: underline; }
+  td.name .tags { display: block; font-size: 11.5px; color: var(--muted); }
+  tr.AC { background: var(--ac); } tr.AC td.st { color: var(--ac-text); font-weight: 600; }
+  tr.WA { background: var(--wa); } tr.WA td.st { color: var(--wa-text); font-weight: 600; }
+  .msg { text-align: center; padding: 28px; color: var(--muted); }
+  .msg.err { color: var(--wa-text); }
+  label.chk { font-size: 13px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>C2 LADDERS+</h1>
+  <div class="sub">Live Codeforces ladders, 100 at a time. Finish a set and the next 100 open up.</div>
+</header>
+<main>
+  <form class="controls" id="form">
+    <input id="handle" placeholder="Codeforces handle" autocomplete="off" spellcheck="false">
+    <button class="primary" type="submit">Load</button>
+    <label class="chk"><input type="checkbox" id="showTags"> Show tags</label>
+  </form>
+  <div class="ratings" id="ratings"></div>
+  <div class="card">
+    <div class="user" id="user"><span class="msg" style="padding:0">Enter your handle to start.</span></div>
+    <div class="bar"><div id="bar"></div></div>
+    <div class="setnav">
+      <button id="prev" type="button">&larr; Prev set</button>
+      <span class="label" id="setLabel">&nbsp;</span>
+      <button id="next" type="button">Next set &rarr;</button>
+      <button id="current" type="button">Jump to current</button>
+    </div>
+    <div id="table"></div>
+  </div>
+  <footer>Problems are pulled live from the Codeforces API and ranked by how many people solved them.
+    Based on <a href="https://github.com/prince776/c2ladders">C2 Ladders</a>.</footer>
+</main>
+<script>
+(() => {
+  const SET_SIZE = 100;
+  const RATINGS = []; for (let r = 800; r <= 3500; r += 100) RATINGS.push(r);
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+
+  const state = {
+    handle: store.get('handle', 'sidlad'),
+    rating: store.get('rating', 2400),
+    showTags: store.get('showTags', false),
+    allProblems: null,   // [{contestId,index,name,rating,tags,solvedCount}]
+    status: {},          // key -> 'AC' | 'WA'
+    userInfo: null,
+    ladder: [],          // problems for the chosen rating, ranked
+    viewSet: null,       // set index being displayed
+  };
+
+  const key = p => `${p.contestId}${p.index}`;
+  const nameKey = (cid, name) => `${cid}:${name}`;
+
+  async function cf(method, params = {}) {
+    const qs = new URLSearchParams(params).toString();
+    const res = await fetch(`https://codeforces.com/api/${method}${qs ? '?' + qs : ''}`);
+    const j = await res.json();
+    if (j.status !== 'OK') throw new Error(j.comment || 'Codeforces API error');
+    return j.result;
+  }
+
+  async function loadProblems() {
+    if (state.allProblems) return;
+    const r = await cf('problemset.problems');
+    const solved = new Map(r.problemStatistics.map(s => [key(s), s.solvedCount]));
+    state.allProblems = r.problems
+      .filter(p => p.rating && p.contestId)
+      .map(p => ({ contestId: p.contestId, index: p.index, name: p.name, rating: p.rating,
+                   tags: p.tags || [], solvedCount: solved.get(key(p)) || 0 }));
+  }
+
+  async function loadUser() {
+    const [info, subs] = await Promise.all([
+      cf('user.info', { handles: state.handle }),
+      cf('user.status', { handle: state.handle }),
+    ]);
+    state.userInfo = info[0];
+    // Status by exact problem id, and by (contest, name) so Div1/Div2 copies of
+    // the same problem count as solved too.
+    const status = {};
+    const mark = (k, v) => { if (status[k] !== 'AC') status[k] = v; };
+    for (const s of subs) {
+      if (!s.problem || !s.problem.contestId) continue;
+      const v = s.verdict === 'OK' ? 'AC' : 'WA';
+      mark(key(s.problem), v);
+      mark(nameKey(s.problem.contestId, s.problem.name), v);
+    }
+    state.status = status;
+  }
+
+  function statusOf(p) {
+    const direct = state.status[key(p)];
+    if (direct === 'AC') return 'AC';
+    for (const d of [-1, 1]) if (state.status[nameKey(p.contestId + d, p.name)] === 'AC') return 'AC';
+    if (state.status[nameKey(p.contestId, p.name)] === 'AC') return 'AC';
+    return direct || '';
+  }
+
+  function buildLadder() {
+    const list = state.allProblems.filter(p => p.rating === state.rating)
+      .sort((a, b) => b.solvedCount - a.solvedCount || b.contestId - a.contestId);
+    // Drop Div1/Div2 duplicates (same name, adjacent contest ids), as C2 does.
+    const seen = new Set(), out = [];
+    for (const p of list) {
+      if ([-1, 0, 1].some(d => seen.has(nameKey(p.contestId + d, p.name)))) continue;
+      seen.add(nameKey(p.contestId, p.name));
+      out.push(p);
+    }
+    state.ladder = out;
+  }
+
+  const numSets = () => Math.max(1, Math.ceil(state.ladder.length / SET_SIZE));
+  const setSlice = i => state.ladder.slice(i * SET_SIZE, (i + 1) * SET_SIZE);
+  const setDone = i => setSlice(i).every(p => statusOf(p) === 'AC');
+  function currentSet() {
+    for (let i = 0; i < numSets(); i++) if (!setDone(i)) return i;
+    return numSets() - 1;
+  }
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function render() {
+    $('ratings').innerHTML = RATINGS.map(r =>
+      `<button type="button" data-r="${r}" class="${r === state.rating ? 'active' : ''}">${r}</button>`).join('');
+
+    if (!state.userInfo || !state.allProblems) return;
+    const u = state.userInfo;
+    const cur = currentSet();
+    if (state.viewSet === null || state.viewSet >= numSets()) state.viewSet = cur;
+    const vs = state.viewSet;
+    const probs = setSlice(vs);
+
+    // Solved = everything solved in this ladder up to and including the set on screen.
+    // Unsolved = what is left in the set on screen.
+    let solvedUpTo = 0;
+    for (let i = 0; i <= vs; i++) solvedUpTo += setSlice(i).filter(p => statusOf(p) === 'AC').length;
+    const solvedHere = probs.filter(p => statusOf(p) === 'AC').length;
+    const unsolvedHere = probs.length - solvedHere;
+
+    $('user').innerHTML = `
+      <div><div class="name">${esc(u.handle)} ${u.rank ? `<span class="sub">(${esc(u.rank)})</span>` : ''}</div>
+      <div class="sub">Rating: ${u.rating ?? '–'} (Max: ${u.maxRating ?? '–'})</div></div>
+      <div class="stats"><span>Solved: <b>${solvedUpTo}</b></span><span>Unsolved: <b>${unsolvedHere}</b></span></div>`;
+    $('bar').style.width = probs.length ? `${(solvedHere / probs.length) * 100}%` : '0';
+    $('setLabel').textContent = `Set ${vs + 1} of ${numSets()} · ${state.rating}` + (vs === cur ? ' (current)' : vs < cur ? ' ✓' : ' (locked)');
+    $('prev').disabled = vs === 0;
+    $('next').disabled = vs >= cur;   // later sets open once this one is done
+    $('current').disabled = vs === cur;
+
+    if (!probs.length) { $('table').innerHTML = `<div class="msg">No rated problems at ${state.rating}.</div>`; return; }
+    const offset = vs * SET_SIZE;
+    $('table').innerHTML = `<table><thead><tr><th>#</th><th style="text-align:left">Problem</th><th>Solved by</th><th>Rating</th><th>Status</th></tr></thead><tbody>` +
+      probs.map((p, i) => {
+        const st = statusOf(p);
+        return `<tr class="${st}"><td>${offset + i + 1}</td>
+          <td class="name"><a href="https://codeforces.com/problemset/problem/${p.contestId}/${encodeURIComponent(p.index)}" target="_blank" rel="noopener">${esc(p.name)}</a>
+          ${state.showTags && p.tags.length ? `<span class="tags">${esc(p.tags.join(', '))}</span>` : ''}</td>
+          <td>${p.solvedCount}</td><td>${p.rating}</td><td class="st">${st || '-'}</td></tr>`;
+      }).join('') + `</tbody></table>`;
+  }
+
+  function showMsg(text, err) {
+    $('table').innerHTML = `<div class="msg ${err ? 'err' : ''}">${esc(text)}</div>`;
+  }
+
+  async function load() {
+    state.handle = $('handle').value.trim();
+    if (!state.handle) return;
+    store.set('handle', state.handle);
+    showMsg('Loading from Codeforces…');
+    try {
+      await Promise.all([loadProblems(), loadUser()]);
+      buildLadder();
+      state.viewSet = null;
+      render();
+    } catch (e) {
+      showMsg(`Couldn't load: ${e.message}. Check the handle, or try again in a moment (Codeforces may be rate-limiting).`, true);
+    }
+  }
+
+  $('handle').value = state.handle;
+  $('showTags').checked = state.showTags;
+  $('form').addEventListener('submit', e => { e.preventDefault(); load(); });
+  $('showTags').addEventListener('change', e => { state.showTags = e.target.checked; store.set('showTags', state.showTags); render(); });
+  $('ratings').addEventListener('click', e => {
+    const r = +e.target.dataset.r; if (!r) return;
+    state.rating = r; store.set('rating', r);
+    if (state.allProblems) { buildLadder(); state.viewSet = null; }
+    render();
+  });
+  $('prev').addEventListener('click', () => { state.viewSet--; render(); });
+  $('next').addEventListener('click', () => { state.viewSet++; render(); });
+  $('current').addEventListener('click', () => { state.viewSet = null; render(); });
+
+  render();
+  if (state.handle) load();
+})();
+</script>
+</body>
+</html>
